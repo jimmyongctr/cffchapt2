@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code For Fun • Micro:bit Microcontrollers</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .nav-link { transition: all 0.3s; }
+    .nav-link:hover { transform: translateX(8px); }
+    .content { transition: opacity 0.4s ease; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans">
+  <div class="flex h-screen">
+
+    <!-- Sidebar -->
+    <div class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+      <div class="p-6 border-b border-zinc-800">
+        <h1 class="text-2xl font-bold text-teal-400">Code For Fun</h1>
+        <p class="text-zinc-400 text-sm">Micro:bit • Microcontrollers</p>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-1" id="sidebar"></div>
+
+      <div class="p-4 border-t border-zinc-800">
+        <button onclick="startQuiz()" 
+                class="w-full bg-teal-500 hover:bg-teal-600 py-3 rounded-xl flex items-center justify-center gap-2 font-medium">
+          <i class="fas fa-question-circle"></i> Quiz Mode
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col">
+      <div class="h-14 bg-zinc-900 border-b border-zinc-800 flex items-center px-6">
+        <div class="flex-1 text-center text-lg font-medium" id="current-title">Welcome</div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-8" id="content"></div>
+    </div>
+  </div>
+
+  <!-- Quiz Modal -->
+  <div id="quiz-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-zinc-900 rounded-3xl w-full max-w-lg mx-4 p-8">
+      <h3 class="text-2xl font-bold mb-6" id="quiz-question"></h3>
+      <div id="quiz-options" class="space-y-3"></div>
+      <button onclick="closeQuiz()" class="mt-8 w-full py-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const sections = [
+      { id: "title", title: "Code For Fun with Micro:bit", content: `<div class="text-center py-20"><h1 class="text-5xl font-bold text-teal-400">Code For Fun with Micro:bit</h1><h2 class="text-4xl font-semibold mt-4">2. Microcontrollers</h2></div>`, learnUrl: "#" },
+      { id: "ground-rules", title: "Ground Rules & Expectations", content: `<ol class="space-y-6 text-lg"><li>1. Respect each other</li><li>2. Raise your hands if you have questions</li><li>3. Keep your space neat and tidy</li><li>4. Only open instructed apps/websites</li></ol>`, learnUrl: "#" },
+      { id: "attention", title: "Attention-Getting Routine", content: `<div class="text-center text-5xl font-bold text-red-400 py-32">Attention-Getting Routine</div>`, learnUrl: "#" },
+      { id: "program-overview", title: "Program Overview (Total 10 hours)", content: `<div class="max-w-md mx-auto bg-zinc-800 p-8 rounded-3xl"><ol class="space-y-4"><li>1. Computational Thinking</li><li class="text-teal-400 font-bold">2. Microcontrollers</li><li>3-4. External Input and Output Devices</li><li>5. Computer Vision & AI Lens</li><li>6. Theme Kit</li><li>7-10. Design Thinking & Capstone Project</li></ol></div>`, learnUrl: "#" },
+      { id: "intro-micro", title: "Introduction to Microcontrollers", content: `<div class="text-center"><h2 class="text-4xl font-bold">Introduction to Microcontrollers</h2><p class="mt-8 text-lg">A microcontroller is a processor that can receive inputs from sensors, perform processing and control output devices.</p></div>`, learnUrl: "#" },
+      { id: "features", title: "Micro:bit features", content: `<img src="https://picsum.photos/id/401/800/500" class="mx-auto rounded-3xl shadow-2xl">`, learnUrl: "#" },
+      { id: "activity1", title: "Activity 1 - Hello World", content: `<div class="bg-zinc-900 p-8 rounded-3xl"><p class="text-2xl">micro:bit start → show smiley face<br>Button A pressed → display “Hello World!”</p></div>`, learnUrl: "#" },
+      { id: "challenge", title: "Activity 1 Challenge: Voting Device", content: `<div class="bg-zinc-900 p-8 rounded-3xl text-center"><p class="text-2xl">Button A → ✓<br>Button B → ✗</p><p class="text-teal-400 mt-6">Create a voting device!</p></div>`, learnUrl: "#" },
+      { id: "scissors-stone", title: "Bonus Challenge: Scissors-Paper-Stone Game", content: `<div class="max-w-2xl mx-auto bg-zinc-900 p-8 rounded-3xl"><h3 class="text-2xl font-bold text-teal-400 mb-6">Scissors - Paper - Stone Game</h3><p>Button A = Scissors ✂️<br>Button B = Paper 📄<br>Shake micro:bit = Stone 🪨</p></div>`, learnUrl: "#" }
+    ];
+
+    function renderSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.innerHTML = sections.map(s => `
+        <a href="#" onclick="showSection('${s.id}'); return false" class="nav-link block px-6 py-4 text-zinc-300 hover:text-white hover:bg-zinc-800 rounded-2xl flex items-center gap-3">
+          <i class="fas fa-chevron-right text-xs"></i> ${s.title}
+        </a>
+      `).join('');
+    }
+
+    function showSection(id) {
+      const section = sections.find(s => s.id === id);
+      const contentDiv = document.getElementById('content');
+      contentDiv.classList.add('opacity-0');
+      
+      setTimeout(() => {
+        contentDiv.innerHTML = `
+          <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-bold mb-8">${section.title}</h1>
+            ${section.content}
+            <div class="mt-10">
+              <a href="https://filedn.com/lXdPRR7Cm4sS1CrBdrFaEkX/Chij%20st%20thersa/ppt/02.%20Microcontrollers.pdf" target="_blank" class="px-8 py-4 bg-teal-500 hover:bg-teal-600 rounded-2xl font-medium flex items-center gap-3 inline-flex">
+                <i class="fas fa-book"></i> Learn More
+              </a>
+            </div>
+          </div>
+        `;
+        contentDiv.classList.remove('opacity-0');
+        document.getElementById('current-title').textContent = section.title;
+      }, 300);
+    }
+
+    // Working Quiz Mode
+    function startQuiz() {
+      const currentTitle = document.getElementById('current-title').textContent;
+      let q = "What is the main topic of this session?";
+      let options = ["Microcontrollers", "Computer Vision", "Design Thinking", "Theme Kit"];
+      let correct = 0;
+
+      if (currentTitle.includes("Hello World")) {
+        q = "What does pressing Button A do in the Hello World task?";
+        options = ["Show smiley face", "Display 'Hello World!'", "Turn off", "Play music"];
+        correct = 1;
+      } else if (currentTitle.includes("Voting")) {
+        q = "In the Voting Device challenge, what does Button B show?";
+        options = ["✓", "✗", "Hello", "Smiley"];
+        correct = 1;
+      } else if (currentTitle.includes("Scissors")) {
+        q = "In the Scissors-Paper-Stone game, how do you show Stone?";
+        options = ["Press Button A", "Press Button B", "Shake the micro:bit", "Press both buttons"];
+        correct = 2;
+      }
+
+      const modal = document.getElementById('quiz-modal');
+      document.getElementById('quiz-question').textContent = q;
+      
+      let html = '';
+      options.forEach((opt, i) => {
+        html += `<button onclick="answerQuiz(${i}, ${correct})" class="w-full text-left p-4 bg-zinc-800 hover:bg-zinc-700 rounded-2xl mb-3 transition">${opt}</button>`;
+      });
+      document.getElementById('quiz-options').innerHTML = html;
+      modal.classList.remove('hidden');
+    }
+
+    function answerQuiz(selected, correct) {
+      const optionsDiv = document.getElementById('quiz-options');
+      if (selected === correct) {
+        optionsDiv.innerHTML = `<div class="text-3xl text-green-400 text-center py-12">✅ Correct!</div>`;
+      } else {
+        optionsDiv.innerHTML = `<div class="text-3xl text-red-400 text-center py-12">❌ Wrong. Try again!</div>`;
+      }
+    }
+
+    function closeQuiz() {
+      document.getElementById('quiz-modal').classList.add('hidden');
+    }
+
+    // Initialize
+    renderSidebar();
+    showSection('title');
+  </script>
+</body>
+</html>
